@@ -1,19 +1,28 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useEffect, useState } from "react";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [backendStatus, setBackendStatus] = useState("Checking...");
+
+  useEffect(() => {
+    fetch("http://localhost:8000/health")
+      .then((response) => response.json())
+      .then((data) => {
+        setBackendStatus(data.status);
+      })
+      .catch(() => {
+        setBackendStatus("Backend unavailable");
+      });
+  }, []);
 
   return (
     <div>
       <h1>JewelVision</h1>
       <p>Image Similarity Search</p>
-      <p>Our application is coming soon...</p>
+
+      <h2>Backend Status</h2>
+      <p>{backendStatus}</p>
     </div>
   );
 }
 
-export default App
+export default App;
