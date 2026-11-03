@@ -1,7 +1,7 @@
 from io import BytesIO
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from PIL import Image as PILImage
+from PIL import Image as PILImage, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -61,8 +61,12 @@ async def search_similar_images(
             ],
         }
 
-    except Exception as e:
+    except UnidentifiedImageError:
         raise HTTPException(
-            status_code=500,
-            detail=str(e),
+            status_code=400,
+            detail="Uploaded file is not a valid image."
         )
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)
+    )
