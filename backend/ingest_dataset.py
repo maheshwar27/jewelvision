@@ -1,14 +1,20 @@
+
 from pathlib import Path
 
 from PIL import Image as PILImage
+from sqlalchemy import select
 
 from app.database import SessionLocal
 from app.ml.embedding import DINOv2Embedder
+from app.models import Image
 from app.services.image_service import create_image
 
 
-DATASET_DIR = Path(
-    r"C:\Users\Mettupally Maheshwar\Downloads\Jewellery_Data"
+# Project root/data/images
+DATASET_DIR = (
+    Path(__file__).resolve().parent.parent
+    / "data"
+    / "images"
 )
 
 SUPPORTED_EXTENSIONS = {
@@ -20,10 +26,6 @@ SUPPORTED_EXTENSIONS = {
 
 
 def find_images(dataset_dir: Path):
-    """
-    Recursively find all supported image files.
-    """
-
     for path in dataset_dir.rglob("*"):
         if (
             path.is_file()
@@ -46,26 +48,50 @@ def main():
     if not image_paths:
         return
 
-    # Load DINOv2 ONCE.
-    embedder = DINOv2Embedder()
-
     db = SessionLocal()
 
-    try:
+    embedder = None
 
+    try:
         for index, image_path in enumerate(image_paths, start=1):
 
-            # Folder name becomes category.
             category = image_path.parent.name
+
+            # Store a portable relative path
+            relative_path = image_path.relative_to(
+                DATASET_DIR
+            ).as_posix()
 
             print(
                 f"[{index}/{len(image_paths)}] "
-                f"{category}/{image_path.name}"
+                f"{relative_path}"
             )
 
-            try:
+            existing_image = db.scalar(
+                select(Image).where(
+                    Image.filename == image_path.name,
+                    Image.category == category,
+                )
+            )
 
-                image = PILImage.open(image_path).convert("RGB")
+            # Update paths for existing records.
+            # No need to regenerate their embeddings.
+            if existing_image:
+                if existing_image.storage_path != relative_path:
+                    existing_image.storage_path = relative_path
+                    db.commit()
+
+                print("    Existing record: path updated.")
+                continue
+
+            try:
+                if embedder is None:
+                    print("Loading DINOv2 model...")
+                    embedder = DINOv2Embedder()
+
+                image = PILImage.open(
+                    image_path
+                ).convert("RGB")
 
                 embedding = embedder.generate_embedding(image)
 
@@ -73,18 +99,15 @@ def main():
                     db=db,
                     filename=image_path.name,
                     category=category,
-                    storage_path=str(image_path),
+                    storage_path=relative_path,
                     embedding=embedding,
                 )
 
-                print("    Saved successfully.")
+                print("    New image saved successfully.")
 
             except Exception as e:
-
-                print(
-                    f"    ERROR processing "
-                    f"{image_path}: {e}"
-                )
+                db.rollback()
+                print(f"    ERROR: {e}")
 
     finally:
         db.close()

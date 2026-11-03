@@ -3,17 +3,22 @@ backend/.venv/
 __pycache__/
 *.pyc
 
-# Node
-frontend/node_modules/
-frontend/dist/
-
+# Local test scripts
+backend/test_db.py
+backend/test_embedding.py
+backend/ingest_image.py
+backend/search_test.py
+data/images
 # Environment variables
 .env
-.env.*
+*.env
 
 # IDE
 .vscode/
+.idea/
 
-# OS
-.DS_Store
-Thumbs.db
+# Python cache
+.pytest_cache/
+
+# Hugging Face cache
+.cache/
