@@ -44,8 +44,6 @@ SQLAlchemy==2.0.52
 starlette==1.6.0
 sympy==1.14.0
 tokenizers==0.22.2
-torch==2.13.0
-torchvision==0.28.0+cpu
 tqdm==4.70.0
 transformers==5.15.0
 typer==0.27.1

@@ -12,13 +12,22 @@ data/images
 # Environment variables
 .env
 *.env
-
+**/.env
+**/*.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
 # IDE
 .vscode/
 .idea/
 
 # Python cache
 .pytest_cache/
+# Test coverage
+.coverage
+.coverage.*
+htmlcov/
 
 # Hugging Face cache
 .cache/
