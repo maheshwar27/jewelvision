@@ -1,0 +1,47 @@
+
+services:
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+
+    env_file:
+      - ./backend/.env.docker
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - ./data/images:/app/data/images:ro
+
+    networks:
+      - jewelvision-network
+
+    restart: unless-stopped
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+      args:
+        VITE_API_BASE_URL: ""
+
+    ports:
+      - "8081:80"
+
+    depends_on:
+      - backend
+
+    networks:
+      - jewelvision-network
+
+    restart: unless-stopped
+
+
+networks:
+  jewelvision-network:
+    external: true
+    name: jewelvision-network
