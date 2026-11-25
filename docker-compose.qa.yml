@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+
+    env_file:
+      - ./backend/.env.docker
+
+    environment:
+      HF_HOME: /root/.cache/huggingface
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    volumes:
+      # Jewelry image dataset
+      - ./data/images:/app/data/images:ro
+
+      # Persistent DINOv2 model cache
+      - /opt/jewelvision/huggingface:/root/.cache/huggingface
+
+    restart: unless-stopped
