@@ -1,0 +1,27 @@
+
+name: Self-Hosted Runner Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-runner:
+    name: Verify Azure Runner
+    runs-on: [self-hosted, Linux, X64, jewelvision-qa]
+
+    steps:
+      - name: Confirm runner identity
+        run: |
+          echo "Runner is working!"
+          echo "User: $(whoami)"
+          echo "Hostname: $(hostname)"
+          echo "Operating System:"
+          uname -a
+
+      - name: Verify Docker access
+        run: |
+          echo "Checking Docker access..."
+          docker ps
