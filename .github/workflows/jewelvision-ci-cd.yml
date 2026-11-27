@@ -1,0 +1,73 @@
+
+name: JewelVision CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jewelvision-qa-deployment
+  cancel-in-progress: false
+
+jobs:
+  test-and-deploy:
+    name: Test and Deploy to Azure QA
+    runs-on: [self-hosted, Linux, X64, jewelvision-qa]
+
+    steps:
+      - name: Update Azure repository
+        run: |
+          git -C /opt/jewelvision/app fetch origin main
+          git -C /opt/jewelvision/app reset --hard origin/main
+
+      - name: Build backend image
+        run: |
+          cd /opt/jewelvision/app
+          docker compose -f docker-compose.qa.yml build backend
+
+      - name: Build test image
+        run: |
+          cd /opt/jewelvision/app
+          docker build \
+            -f backend/Dockerfile.test \
+            -t jewelvision-backend-test .
+
+      - name: Run automated tests
+        run: |
+          cd /opt/jewelvision/app
+
+          docker run --rm \
+            --env-file backend/.env.docker \
+            -v /opt/jewelvision/app/data/images:/app/data/images:ro \
+            jewelvision-backend-test \
+            python -m pytest -v
+
+      - name: Deploy backend
+        run: |
+          cd /opt/jewelvision/app
+
+          docker compose -f docker-compose.qa.yml \
+            up -d --no-build --force-recreate backend
+
+      - name: Verify backend health
+        run: |
+          for attempt in $(seq 1 36); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              echo "Backend is healthy!"
+              exit 0
+            fi
+
+            echo "Waiting for backend... attempt $attempt/36"
+            sleep 5
+          done
+
+          echo "Backend health check failed!"
+          docker compose -f /opt/jewelvision/app/docker-compose.qa.yml logs --tail=100 backend
+          exit 1
+
