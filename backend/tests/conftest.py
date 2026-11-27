@@ -2,21 +2,21 @@
 import os
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.database import get_db
-from app.main import app
-from app.models import Image
+from app.api.routes.images import router as images_router
 
 
 @pytest.fixture(scope="session")
 def test_engine():
-    database_url = os.getenv("TEST_DATABASE_URL")
+    database_url = os.getenv("DATABASE_URL")
 
     if not database_url:
-        raise ValueError("TEST_DATABASE_URL is not set")
+        raise ValueError("DATABASE_URL is not set")
 
     engine = create_engine(database_url)
 
@@ -48,6 +48,9 @@ def test_db(test_engine):
 
 @pytest.fixture
 def test_client(test_db):
+    app = FastAPI()
+    app.include_router(images_router)
+
     def override_get_db():
         yield test_db
 
@@ -57,27 +60,3 @@ def test_client(test_db):
         yield client
 
     app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def sample_images(test_db):
-    images = []
-
-    for i in range(5):
-        embedding = [0.0] * 768
-        embedding[0] = 1.0
-        embedding[1] = i * 0.1
-
-        image = Image(
-            filename=f"test_image_{i}.jpg",
-            category="test",
-            storage_path="necklace/necklace_3.jpg",
-            embedding=embedding,
-        )
-
-        test_db.add(image)
-        images.append(image)
-
-    test_db.flush()
-
-    return images
