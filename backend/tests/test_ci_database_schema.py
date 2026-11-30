@@ -13,7 +13,7 @@ def test_images_table_has_expected_columns(test_engine):
     expected_columns = {
         "id",
         "filename",
-        "categor",
+        "category",
         "storage_path",
         "embedding",
         "created_at",
